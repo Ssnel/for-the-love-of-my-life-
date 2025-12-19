@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Voor de liefde van mijn leven ✨❤️</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 30% 20%, #2b0a3d 0%, #0b0b1a 45%, #05050e 100%);
+      color: white;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Zachte glow sterrenlaag */
+    .glow {
+      position: fixed;
+      inset: -40px;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255, 140, 220, 0.20), transparent 55%),
+        radial-gradient(circle at 70% 20%, rgba(120, 200, 255, 0.18), transparent 50%),
+        radial-gradient(circle at 50% 80%, rgba(255, 255, 180, 0.10), transparent 60%);
+      filter: blur(10px);
+      pointer-events: none;
+      animation: drift 10s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(-10px, -10px, 0) scale(1); }
+      to   { transform: translate3d(10px, 10px, 0) scale(1.02); }
+    }
+
+    /* Tekstblok */
+    .center {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 24px;
+    }
+
+    .card {
+      max-width: 900px;
+      padding: 22px 24px;
+      border-radius: 22px;
+      background: rgba(0,0,0,0.30);
+      border: 1px solid rgba(255,255,255,0.10);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .headline {
+      font-size: clamp(20px, 4vw, 34px);
+      line-height: 1.2;
+      margin: 0 0 10px 0;
+      text-shadow: 0 0 20px rgba(255, 120, 200, 0.45);
+    }
+
+    .message {
+      font-size: clamp(18px, 3.2vw, 30px);
+      line-height: 1.25;
+      margin: 0;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      filter: blur(2px);
+      transition: opacity 900ms ease, transform 900ms ease, filter 900ms ease;
+      text-shadow: 0 0 16px rgba(255,255,255,0.18);
+    }
+
+    .message.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 14px;
+      opacity: 0.75;
+    }
+
+    .pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 13px;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="glow"></div>
+  <canvas id="fx"></canvas>
+
+  <div class="center">
+    <div class="card">
+      <h1 class="headline">Voor de liefde van mijn leven ✨❤️</h1>
+      <p id="msg" class="message"> </p>
+      <div class="hint">Klik of tik ergens voor een extra “liefde-boost” 💖</div>
+      
+    </div>
+  </div>
+
+  <script>
+    // ✅ PAS HIER JE ZINNEN AAN
+    const messages = [
+      "Ik zie je zo graag, woorden schieten tekort. ❤️",
+      "Jij bent mijn rust, mijn thuis, mijn alles. ✨",
+      "Elke dag met jou is mijn favoriete dag. 💫",
+      "Jij maakt mijn wereld mooier, gewoon door te bestaan. 🌙",
+      "Ik ben zo dankbaar dat jij in mijn leven bent. 💖",
+      "Ik kies elke dag opnieuw voor jou. ❤️‍🔥",
+      "Jij betekent alles voor mij. Altijd. 🌹",
+      "Met jou voelt alles lichter, warmer, beter. ✨",
+      "Ik hou van jou, meer dan je denkt. 💕",
+      "Jij bent mijn geluk. Mijn liefde. Mijn toekomst. 💍"
+    ];
+
+    // Canvas setup
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    let W, H, DPR;
+
+    function resize() {
+      DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      W = canvas.width = Math.floor(window.innerWidth * DPR);
+      H = canvas.height = Math.floor(window.innerHeight * DPR);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Helpers
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // Particles: hearts + glitter
+    const hearts = [];
+    const sparkles = [];
+
+    function addHeart(x, y, big = false) {
+      const size = big ? rand(18, 34) : rand(10, 22);
+      hearts.push({
+        x, y,
+        vx: rand(-0.35, 0.35) * DPR,
+        vy: rand(-1.6, -0.7) * DPR,
+        rot: rand(-0.6, 0.6),
+        vr: rand(-0.02, 0.02),
+        size: size * DPR,
+        life: rand(90, 150),
+        maxLife: 150
+      });
+    }
+
+    function addSparkle(x, y, n = 10) {
+      for (let i = 0; i < n; i++) {
+        sparkles.push({
+          x, y,
+          vx: rand(-1.6, 1.6) * DPR,
+          vy: rand(-1.6, 1.6) * DPR,
+          size: rand(1.2, 2.8) * DPR,
+          life: rand(30, 60),
+          maxLife: 60
+        });
+      }
+    }
+
+    function heartPath(cx, cy, s, rot = 0) {
+      // Tekenen van een hartje (bezier), met rotatie
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+
+      const x = 0, y = 0;
+      ctx.moveTo(x, y + s * 0.35);
+      ctx.bezierCurveTo(x + s, y - s * 0.30, x + s, y + s * 0.80, x, y + s);
+      ctx.bezierCurveTo(x - s, y + s * 0.80, x - s, y - s * 0.30, x, y + s * 0.35);
+
+      ctx.closePath();
+      ctx.restore();
+    }
+
+    function drawBackgroundStars() {
+      // heel subtiele "sterren"
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      for (let i = 0; i < 80; i++) {
+        const x = (i * 9973) % W;
+        const y = (i * 7919) % H;
+        const r = ((i * 37) % 3 + 0.5) * DPR;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = "white";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Message rotation
+    const msgEl = document.getElementById("msg");
+    let msgIndex = 0;
+
+    function showMessage(text) {
+      msgEl.classList.remove("show");
+      // kleine delay voor animatie
+      setTimeout(() => {
+        msgEl.textContent = text;
+        msgEl.classList.add("show");
+      }, 180);
+    }
+
+    function nextMessage() {
+      msgIndex = (msgIndex + 1) % messages.length;
+      showMessage(messages[msgIndex]);
+      // extra effects bij nieuwe zin
+      const cx = W / 2 + rand(-120, 120) * DPR;
+      const cy = H / 2 + rand(-80, 80) * DPR;
+      for (let i = 0; i < 8; i++) addHeart(cx + rand(-80,80)*DPR, cy + rand(-60,60)*DPR, false);
+      addSparkle(cx, cy, 18);
+    }
+
+    // Start with first message
+    showMessage(messages[msgIndex]);
+
+    // Auto change every few seconds
+    setInterval(nextMessage, 4200);
+
+    // Ambient hearts from bottom
+    setInterval(() => {
+      const x = rand(0, W);
+      const y = H + rand(10, 60) * DPR;
+      addHeart(x, y, Math.random() < 0.12);
+      if (Math.random() < 0.25) addSparkle(x, y - 30 * DPR, 6);
+    }, 120);
+
+    // Click/tap boost
+    function pointerBoost(clientX, clientY) {
+      const x = clientX * DPR;
+      const y = clientY * DPR;
+      for (let i = 0; i < 16; i++) addHeart(x + rand(-25,25)*DPR, y + rand(-25,25)*DPR, i < 2);
+      addSparkle(x, y, 28);
+    }
+
+    window.addEventListener("pointerdown", (e) => {
+      pointerBoost(e.clientX, e.clientY);
+      // ook snel een nieuwe zin
+      nextMessage();
+    });
+
+    // Animation loop
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+
+      drawBackgroundStars();
+
+      // Sparkles
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const p = sparkles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        p.life--;
+
+        const a = clamp(p.life / p.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,1)";
+        ctx.fill();
+        ctx.restore();
+
+        if (p.life <= 0) sparkles.splice(i, 1);
+      }
+
+      // Hearts
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.x += h.vx;
+        h.y += h.vy;
+        h.vy -= 0.003 * DPR; // lichte "lift"
+        h.rot += h.vr;
+        h.life--;
+
+        const a = clamp(h.life / h.maxLife, 0, 1);
+
+        // glow
+        ctx.save();
+        ctx.globalAlpha = a * 0.35;
+        heartPath(h.x, h.y, h.size * 1.05, h.rot);
+        ctx.fillStyle = "rgba(255, 120, 200, 1)";
+        ctx.fill();
+        ctx.restore();
+
+        // main
+        ctx.save();
+        ctx.globalAlpha = a;
+        heartPath(h.x, h.y, h.size, h.rot);
+        ctx.fillStyle = "rgba(255, 70, 150, 1)";
+        ctx.fill();
+        ctx.restore();
+
+        if (h.life <= 0 || h.y < -100 * DPR) hearts.splice(i, 1);
+      }
+
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>
